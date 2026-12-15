@@ -58,5 +58,37 @@
       "needs_https": "Camera pairing needs an HTTPS Home Assistant URL. Choose PIN or tablet approval instead.",
       "expired": "Enrollment was denied or expired. Reopen pairing on the tablet and try again."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tablet dashboard",
+        "description": "Edit the default room. Choose controls in display order. Empty sections inherit the local dashboard. Saving reloads the display when settings change.",
+        "data": {
+          "room": "Room name",
+          "slot_1": "Control 1",
+          "slot_2": "Control 2",
+          "slot_3": "Control 3",
+          "slot_4": "Control 4",
+          "slot_5": "Control 5",
+          "slot_6": "Control 6",
+          "slot_7": "Control 7",
+          "temperature": "Temperature sensor",
+          "humidity": "Humidity sensor",
+          "weather": "Weather",
+          "thermostat": "Thermostat",
+          "reset": "Restore all original dashboard settings"
+        }
+      }
+    },
+    "error": {
+      "duplicate_control": "Select each control only once.",
+      "invalid_room": "Use up to 32 printable characters.",
+      "delivery_failed": "The tablet did not confirm these settings. Check its connection and try again."
+    },
+    "abort": {
+      "dashboard_offline": "Connect the tablet before configuring its dashboard.",
+      "dashboard_missing": "Install tablet software 0.5.0 or later and use the built-in dashboard."
+    }
   }
 }

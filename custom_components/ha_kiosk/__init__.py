@@ -37,6 +37,8 @@ class Tablet(DataUpdateCoordinator):
         for key in ("sleep_delay", "off_delay", "night_level", "brightness_limit", "charge_limit"):
             if key in data and key in self.entry.options and self.entry.options[key] != data[key]:
                 self.writer.write(json.dumps({"op": key, "value": self.entry.options[key]}).encode() + b"\n")
+        if "dashboard" in self.entry.options and data.get("dashboard_config") in ("managed", "local"):
+            self.writer.write(json.dumps({"op": "dashboard", "value": self.entry.options["dashboard"]}).encode() + b"\n")
         self.publish_state(data)
         return reader
 

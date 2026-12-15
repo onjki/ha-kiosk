@@ -1,6 +1,7 @@
 """Verify discovered and manually entered hosts with direct tablet enrollment."""
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.core import callback
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 from homeassistant.helpers.network import NoURLAvailableError
 from .enroll import Pending
@@ -11,6 +12,12 @@ from .client import connect, PairingError
 
 class Flow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return DashboardOptions()
+
     host = ""
 
     async def async_step_zeroconf(self, discovery_info):
@@ -136,3 +143,57 @@ class Flow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="legacy", errors=errors, data_schema=vol.Schema({
             vol.Required("pairing"): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
         }))
+
+
+class DashboardOptions(config_entries.OptionsFlow):
+    """Manage the default room without changing tablet authentication."""
+
+    async def async_step_init(self, user_input=None):
+        from homeassistant.exceptions import HomeAssistantError
+        from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
+
+        entry = self.config_entry
+        tablet = getattr(entry, "runtime_data", None)
+        if not tablet or not tablet.last_update_success:
+            return self.async_abort(reason="dashboard_offline")
+        if tablet.data.get("dashboard_config") not in ("local", "managed"):
+            return self.async_abort(reason="dashboard_missing")
+        saved = entry.options.get("dashboard", {})
+        values = {**saved, **{f"slot_{i}": e for i, e in enumerate(saved.get("controls", []), 1)}}
+        errors = {}
+        if user_input is not None:
+            values = user_input
+            settings = {k: values[k] for k in ("temperature", "humidity", "weather", "thermostat")
+                        if values.get(k)}
+            room = values.get("room", "").strip()
+            if room:
+                settings["room"] = room
+            controls = [values[key] for i in range(1, 8) if values.get(key := f"slot_{i}")]
+            if controls:
+                settings["controls"] = controls
+            if values.get("reset"):
+                settings = {}
+            elif len(controls) != len(set(controls)):
+                errors["base"] = "duplicate_control"
+            elif len(room) > 32 or (room and not room.isprintable()):
+                errors["room"] = "invalid_room"
+            if not errors:
+                try:
+                    await tablet.command("dashboard", settings)
+                except HomeAssistantError:
+                    errors["base"] = "delivery_failed"
+                else:
+                    return self.async_create_entry(title="", data={**entry.options, "dashboard": settings})
+
+        def optional(key):
+            return vol.Optional(key, description={"suggested_value": values[key]} if key in values else {})
+
+        schema = {optional("room"): str}
+        for i in range(1, 8):
+            schema[optional(f"slot_{i}")] = EntitySelector(EntitySelectorConfig(
+                domain=["light", "switch", "fan", "input_boolean"]))
+        for key, domain in (("temperature", "sensor"), ("humidity", "sensor"),
+                            ("weather", "weather"), ("thermostat", "climate")):
+            schema[optional(key)] = EntitySelector(EntitySelectorConfig(domain=domain))
+        schema[vol.Optional("reset", default=False)] = bool
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(schema), errors=errors)
