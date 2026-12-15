@@ -1,4 +1,5 @@
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.const import EntityCategory
 from .entity import KioskEntity
 
 # name, device class, native unit
@@ -17,6 +18,7 @@ SENSORS = {
     "state": ("Display state", None, None),
     "idle_s": ("Time since interaction", "duration", "s"),
     "backlight_pct": ("Backlight", None, "%"),
+    "update_status": ("Update status", None, None),
     "version": ("Agent version", None, None),
 }
 
@@ -25,8 +27,15 @@ class Reading(KioskEntity, SensorEntity):
     def __init__(self, tablet, key, description):
         name, device_class, unit = description
         super().__init__(tablet, key, name)
+        if key in ("version", "temperature", "signal", "frequency", "available", "uptime", "update_status", "health"):
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+        if key in ("voltage", "frequency", "available", "idle_s", "uptime"):
+            self._attr_suggested_display_precision = 3 if key == "voltage" else 0
         self._attr_device_class = device_class
         self._attr_native_unit_of_measurement = unit
+        if key == "uptime":
+            self._attr_suggested_unit_of_measurement = "d"
+            self._attr_suggested_display_precision = 2
         if unit and device_class != "duration":
             self._attr_state_class = SensorStateClass.MEASUREMENT
 

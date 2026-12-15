@@ -9,7 +9,7 @@ import logging
 from .client import connect, receive, PairingError
 
 DOMAIN = "ha_kiosk"
-PLATFORMS = ["sensor", "light", "button", "switch"]
+PLATFORMS = ["sensor", "light", "button", "switch", "number", "update"]
 
 
 class Tablet(DataUpdateCoordinator):
@@ -22,6 +22,9 @@ class Tablet(DataUpdateCoordinator):
 
     async def open(self):
         reader, self.writer, data = await connect(self.entry.data["host"], self.entry.data["pairing"])
+        for key in ("sleep_delay", "off_delay", "night_level", "brightness_limit"):
+            if key in data and key in self.entry.options and self.entry.options[key] != data[key]:
+                self.writer.write(json.dumps({"op": key, "value": self.entry.options[key]}).encode() + b"\n")
         self.async_set_updated_data(data)
         return reader
 
@@ -63,7 +66,7 @@ class Tablet(DataUpdateCoordinator):
         future = self.pending[key] = asyncio.get_running_loop().create_future()
         try:
             self.writer.write(json.dumps(dict(id=key, op=op, value=value)).encode() + b"\n")
-            err = await asyncio.wait_for(future, 6)
+            err = await asyncio.wait_for(future, 22 if op == "upgrade" else 6)
             if err:
                 raise HomeAssistantError(f"Kiosk command failed ({err})")
         except (OSError, TimeoutError) as exc:

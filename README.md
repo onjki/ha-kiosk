@@ -17,7 +17,11 @@ Pairing closes after five minutes, three rejected attempts, cancellation, or suc
 
 ## Updates
 
-Existing v0.1.0 pairings remain valid. Use Settings → Updates for new integration versions after Marketplace installation. Follow any restart prompt. The tablet agent and dashboard are separate installations. Updating this integration alone does not enable new pairing methods on a v0.1.0 tablet.
+Existing v0.1.0 pairings remain valid. Use Settings → Updates for new integration versions after Marketplace installation. Follow any restart prompt. Older tablets need a one-time local v0.3.0 agent bootstrap with the updater and publisher verification key. Existing pairings survive. On diskless tablets save the bootstrap to the Alpine overlay before rebooting.
+
+Starting with v0.3.0 this integration includes signed software for the agent and display service. Install the Marketplace update first, then use the tablet's **Tablet software** update entity when a newer version is available. The tablet verifies the package and checks the local connection before saving the new version. Dashboard files, the update broker and Alpine itself are separate. This release does not reflash tablets.
+
+The clock delay and screen-off delay are seconds from last activity. Zero disables that stage. The brightness limit caps the active and idle levels. Home Assistant restores these four settings on reconnect. Reboot is disabled by default. Save pending diskless changes before using it.
 
 ## Dependencies
 
