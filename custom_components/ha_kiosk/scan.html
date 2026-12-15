@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pair HA Kiosk</title>
+<style>
+body{background:#15191e;color:#f7f6f1;font:17px system-ui;margin:6vh auto;width:min(90%,430px)}
+h1{font-weight:500}video{width:100%;border-radius:18px;max-height:48vh}
+input,button{background:#292f37;color:inherit;border:0;padding:14px;font:inherit;border-radius:12px;max-width:55%}
+button{background:#b3e2d6;color:#142927}p{line-height:1.5}
+</style><h1>Pair HA Kiosk</h1><p id="message">Scan the code on your tablet. Video stays on this phone.</p>
+<video muted autoplay playsinline></video><canvas hidden></canvas>
+<form><p>Or enter the eight digits shown on the tablet.</p>
+<input type="text" inputmode="numeric" pattern="[0-9]{8}" required maxlength="8" aria-label="Pairing PIN" placeholder="00000000">
+<button>Continue</button></form>
+<script>/* decoder */</script>
+<script>
+const key=location.hash.slice(1), video=document.querySelector('video'), canvas=document.querySelector('canvas'),
+  ctx=canvas.getContext('2d',{willReadFrequently:true}), msg=document.querySelector('#message');
+history.replaceState(null,'',location.pathname);
+let done=false;
+function stop(){if(video.srcObject) video.srcObject.getTracks().forEach(t=>t.stop()); video.hidden=true;}
+window.addEventListener('pagehide',stop);
+async function send(code){
+  if(done)return; done=true; stop(); document.querySelector('form').hidden=true;
+  msg.textContent='Checking code…';
+  try {
+    const res=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,code})});
+    if(!res.ok)throw Error();
+    msg.textContent='Code sent. Return to Home Assistant to finish.'; window.close();
+  } catch(e){msg.textContent='Could not send the code. Start pairing again in Home Assistant.';}
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();send(document.querySelector('input').value);};
+function scan(){
+  if(done || video.hidden)return;
+  if(video.readyState>=2 && video.videoWidth){
+    const w=canvas.width=600,h=canvas.height=Math.round(w*video.videoHeight/video.videoWidth);
+    ctx.drawImage(video,0,0,w,h);
+    const qr=jsQR(ctx.getImageData(0,0,w,h).data,w,h);
+    if(qr && /^hakiosk:[a-f0-9]{32}$/.test(qr.data))return send(qr.data.slice(8));
+  }
+  setTimeout(scan,180);
+}
+async function start(){
+  if(!key){stop();msg.textContent='Start pairing from Home Assistant.';return;}
+  try{
+    video.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    if(done)return stop();
+    await video.play();scan();
+  }catch(e){stop();msg.textContent='Camera unavailable. Use the PIN below.';}
+}
+setTimeout(()=>{stop();done=true;msg.textContent='Scan expired. Start again in Home Assistant.';},300000);
+start();
+</script></html>

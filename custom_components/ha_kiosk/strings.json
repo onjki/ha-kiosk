@@ -1,0 +1,62 @@
+{
+  "title": "HA Kiosk",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "legacy": {
+        "title": "Pair an Alpine tablet",
+        "description": "Run kiosk-pair on the tablet over SSH. Paste the full pairing key here.",
+        "data": {
+          "pairing": "Pairing key"
+        }
+      },
+      "user": {
+        "title": "Connect a tablet",
+        "description": "On the tablet, hold the dashboard clock for three seconds to open pairing. For older agents, use the recovery key option on the next screen.",
+        "data": {
+          "host": "Tablet IPv4 address or hostname"
+        }
+      },
+      "method": {
+        "title": "Choose how to pair",
+        "menu_options": {
+          "approve": "Approve on the tablet",
+          "camera": "Scan QR code with this phone",
+          "pin": "Enter eight-digit PIN",
+          "legacy": "Use an existing pairing key"
+        }
+      },
+      "approve": {
+        "title": "Compare both screens",
+        "description": "Only if both screens show **{code}**, tap Approve on the tablet and then Submit here. Cancel if they differ."
+      },
+      "pin": {
+        "title": "Tablet PIN",
+        "description": "Enter the eight digits shown under the QR code.",
+        "data": {
+          "pin": "Pairing PIN"
+        }
+      },
+      "camera": {
+        "title": "Scan on this phone",
+        "description": "Open the scanner and allow camera access. Return here after scanning."
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach the tablet on TCP 8097.",
+      "invalid_auth": "Check the pairing key and certificate fingerprint."
+    },
+    "abort": {
+      "already_configured": "This tablet is already configured.",
+      "wrong_device": "The certificate belongs to a different tablet.",
+      "no_ipv4": "No IPv4 address advertised.",
+      "missing_pin": "Missing certificate fingerprint.",
+      "reauth_successful": "Tablet paired again.",
+      "reconfigure_successful": "Tablet connection updated.",
+      "closed": "Hold the tablet clock for three seconds, close any other pairing session, and retry. Check you selected the right tablet.",
+      "unreachable": "Could not start enrollment. Check the address or use the existing pairing key for an older agent.",
+      "needs_https": "Camera pairing needs an HTTPS Home Assistant URL. Choose PIN or tablet approval instead.",
+      "expired": "Enrollment was denied or expired. Reopen pairing on the tablet and try again."
+    }
+  }
+}

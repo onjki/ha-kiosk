@@ -1,0 +1,20 @@
+{
+  "domain": "ha_kiosk",
+  "name": "HA Kiosk",
+  "codeowners": [
+    "@onjki"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "zeroconf"
+  ],
+  "documentation": "https://github.com/onjki/ha-kiosk",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "requirements": [],
+  "version": "0.2.0",
+  "zeroconf": [
+    "_ha-kiosk._tcp.local."
+  ]
+}
