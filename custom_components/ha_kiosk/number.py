@@ -4,6 +4,7 @@ from homeassistant.const import EntityCategory
 from .entity import KioskEntity
 
 SETTINGS = {
+    "charge_limit": ("Battery charge limit", 50, 100, "%"),
     "sleep_delay": ("Night clock delay", 0, 86400, "s"),
     "off_delay": ("Backlight off delay", 0, 86400, "s"),
     "night_level": ("Dark room night brightness", 1, 100, "%"),
@@ -35,4 +36,14 @@ class Setting(KioskEntity, NumberEntity):
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities(Setting(entry.runtime_data, k, spec) for k, spec in SETTINGS.items())
+    tablet = entry.runtime_data
+    added = set()
+
+    def discover():
+        pending = [k for k in SETTINGS if k not in added and k in tablet.data]
+        if pending:
+            added.update(pending)
+            async_add_entities([Setting(tablet, k, SETTINGS[k]) for k in pending])
+
+    entry.async_on_unload(tablet.async_add_listener(discover))
+    discover()

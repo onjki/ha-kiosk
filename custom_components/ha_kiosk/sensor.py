@@ -4,6 +4,11 @@ from .entity import KioskEntity
 
 # name, device class, native unit
 SENSORS = {
+    "browser_rss": ("Browser memory (summed RSS)", "data_size", "MiB"),
+    "dashboard": ("Dashboard health", None, None),
+    "wifi_link": ("Wi-Fi link", None, None),
+    "recoveries": ("Browser restarts requested", None, None),
+    "charge_support": ("Charge control", None, None),
     "battery": ("Battery", "battery", "%"),
     "voltage": ("Battery voltage", "voltage", "V"),
     "current": ("Battery current", "current", "mA"),
@@ -27,7 +32,7 @@ class Reading(KioskEntity, SensorEntity):
     def __init__(self, tablet, key, description):
         name, device_class, unit = description
         super().__init__(tablet, key, name)
-        if key in ("version", "temperature", "signal", "frequency", "available", "uptime", "update_status", "health"):
+        if key in ("browser_rss", "dashboard", "wifi_link", "recoveries", "charge_support", "version", "temperature", "signal", "frequency", "available", "uptime", "update_status", "health"):
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
         if key in ("voltage", "frequency", "available", "idle_s", "uptime"):
             self._attr_suggested_display_precision = 3 if key == "voltage" else 0
@@ -42,6 +47,12 @@ class Reading(KioskEntity, SensorEntity):
     @property
     def available(self):
         return self.coordinator.last_update_success and self.native_value is not None
+
+    @property
+    def extra_state_attributes(self):
+        if self.key == "dashboard":
+            return {"recent_events": self.coordinator.data.get("events", [])}
+        return None
 
     @property
     def native_value(self):

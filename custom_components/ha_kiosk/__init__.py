@@ -34,7 +34,7 @@ class Tablet(DataUpdateCoordinator):
 
     async def open(self):
         reader, self.writer, data = await connect(self.entry.data["host"], self.entry.data["pairing"])
-        for key in ("sleep_delay", "off_delay", "night_level", "brightness_limit"):
+        for key in ("sleep_delay", "off_delay", "night_level", "brightness_limit", "charge_limit"):
             if key in data and key in self.entry.options and self.entry.options[key] != data[key]:
                 self.writer.write(json.dumps({"op": key, "value": self.entry.options[key]}).encode() + b"\n")
         self.publish_state(data)
