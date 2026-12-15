@@ -32,7 +32,7 @@ QR decoding runs locally with [jsQR](https://github.com/cozmo/jsQR), distributed
 Update the integration, restart Home Assistant when prompted, then install Tablet software.
 Open Dashboard health in the device diagnostics to see the eight most recent monitor events.
 The list and restart count reset with the display service. Browser memory sums resident
-pages across Chromium processes, so shared pages can be counted more than once.
+pages across WebKit or Chromium processes, so shared pages can be counted more than once.
 
 - An older dashboard reports stream connectivity. Only dashboards sending the optional
   local heartbeat can detect a stalled JavaScript event loop while the stream stays open.
