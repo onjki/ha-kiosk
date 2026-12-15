@@ -3,6 +3,7 @@ import asyncio
 import json
 
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady, HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 import logging
 
@@ -20,12 +21,23 @@ class Tablet(DataUpdateCoordinator):
         self.pending = {}
         self.seq = 0
 
+    def publish_state(self, data):
+        """Keep the registry in sync across agent restarts and rollbacks."""
+        version = data.get("version")
+        if version and version != (self.data or {}).get("version"):
+            registry = dr.async_get(self.hass)
+            device = registry.async_get_device(identifiers={(DOMAIN, self.entry.unique_id)})
+            # On first pairing the entities create the device from the initial state.
+            if device and device.sw_version != version:
+                registry.async_update_device(device.id, sw_version=version)
+        self.async_set_updated_data(data)
+
     async def open(self):
         reader, self.writer, data = await connect(self.entry.data["host"], self.entry.data["pairing"])
         for key in ("sleep_delay", "off_delay", "night_level", "brightness_limit"):
             if key in data and key in self.entry.options and self.entry.options[key] != data[key]:
                 self.writer.write(json.dumps({"op": key, "value": self.entry.options[key]}).encode() + b"\n")
-        self.async_set_updated_data(data)
+        self.publish_state(data)
         return reader
 
     async def run(self, reader):
@@ -37,7 +49,7 @@ class Tablet(DataUpdateCoordinator):
                         reader = await self.open()
                     msg = await receive(reader)
                     delay = 2
-                    self.async_set_updated_data(msg["state"])
+                    self.publish_state(msg["state"])
                     future = self.pending.get(msg.get("id"))
                     if future and not future.done():
                         future.set_result(msg.get("error"))
