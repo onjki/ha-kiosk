@@ -11,7 +11,7 @@ class Speaker(KioskEntity, MediaPlayerEntity):
     _attr_device_class = MediaPlayerDeviceClass.SPEAKER
     _attr_supported_features = (
         MediaPlayerEntityFeature.PLAY_MEDIA | MediaPlayerEntityFeature.STOP
-        | MediaPlayerEntityFeature.VOLUME_SET
+        | MediaPlayerEntityFeature.VOLUME_SET | MediaPlayerEntityFeature.BROWSE_MEDIA
     )
 
     @property
@@ -31,6 +31,12 @@ class Speaker(KioskEntity, MediaPlayerEntity):
 
     async def async_media_stop(self):
         await self.coordinator.command("speaker_stop")
+
+    async def async_browse_media(self, media_content_type=None, media_content_id=None):
+        return await media_source.async_browse_media(
+            self.hass, media_content_id,
+            content_filter=lambda item: (item.media_content_type or "").startswith("audio/"),
+        )
 
     async def async_play_media(self, media_type, media_id, **kwargs):
         if media_source.is_media_source_id(media_id):
