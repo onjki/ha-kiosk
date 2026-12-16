@@ -1,0 +1,26 @@
+show_overlay:
+  name: Show notification or doorbell
+  description: Wake the display. Select a camera for a full-screen view with refreshed snapshots.
+  target:
+    entity:
+      integration: ha_kiosk
+      domain: light
+  fields:
+    message:
+      name: Message
+      required: true
+      selector:
+        text:
+    duration:
+      name: Duration
+      default: 10
+      selector:
+        number:
+          min: 3
+          max: 120
+          unit_of_measurement: s
+    camera:
+      name: Camera
+      selector:
+        entity:
+          domain: camera

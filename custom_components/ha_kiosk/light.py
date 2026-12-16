@@ -3,6 +3,12 @@ from .entity import KioskEntity
 
 
 class Display(KioskEntity, LightEntity):
+    async def async_show_overlay(self, message, duration=10, camera=""):
+        from homeassistant.exceptions import HomeAssistantError
+        if not self.coordinator.data.get("overlay_supported"):
+            raise HomeAssistantError("Update tablet software to 0.7.0 for overlays")
+        await self.coordinator.command("overlay", dict(message=message, duration=duration, camera=camera))
+
     _attr_color_mode = ColorMode.BRIGHTNESS
     _attr_supported_color_modes = {ColorMode.BRIGHTNESS}
 

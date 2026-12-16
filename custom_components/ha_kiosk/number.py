@@ -4,6 +4,7 @@ from homeassistant.const import EntityCategory
 from .entity import KioskEntity
 
 SETTINGS = {
+    "wave_drop": ("Wave light reduction", 30, 95, "%"),
     "charge_limit": ("Battery charge limit", 50, 100, "%"),
     "sleep_delay": ("Night clock delay", 0, 86400, "s"),
     "off_delay": ("Backlight off delay", 0, 86400, "s"),

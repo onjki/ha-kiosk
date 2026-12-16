@@ -13,6 +13,21 @@ DOMAIN = "ha_kiosk"
 PLATFORMS = ["sensor", "light", "button", "switch", "number", "update", "media_player"]
 
 
+async def async_setup(hass, config):
+    import voluptuous as vol
+    from homeassistant.helpers.service import async_register_platform_entity_service
+
+    async_register_platform_entity_service(
+        hass, DOMAIN, "show_overlay", entity_domain="light", func="async_show_overlay",
+        schema={
+            vol.Required("message"): vol.All(str, vol.Length(min=1, max=320)),
+            vol.Optional("duration", default=10): vol.All(vol.Coerce(int), vol.Range(min=3, max=120)),
+            vol.Optional("camera"): vol.Match(r"^camera\.[a-z0-9_]+$"),
+        },
+    )
+    return True
+
+
 class Tablet(DataUpdateCoordinator):
     def __init__(self, hass, entry):
         super().__init__(hass, logging.getLogger(__name__), name=DOMAIN, config_entry=entry)
@@ -34,7 +49,8 @@ class Tablet(DataUpdateCoordinator):
 
     async def open(self):
         reader, self.writer, data = await connect(self.entry.data["host"], self.entry.data["pairing"])
-        for key in ("sleep_delay", "off_delay", "night_level", "brightness_limit", "charge_limit"):
+        for key in ("sleep_delay", "off_delay", "night_level", "brightness_limit", "charge_limit",
+                    "wave_enabled", "wave_drop"):
             if key in data and key in self.entry.options and self.entry.options[key] != data[key]:
                 self.writer.write(json.dumps({"op": key, "value": self.entry.options[key]}).encode() + b"\n")
         if "dashboard" in self.entry.options and data.get("dashboard_config") in ("managed", "local"):
@@ -89,6 +105,29 @@ class Tablet(DataUpdateCoordinator):
             self.pending.pop(key, None)
 
 
+def watch_doorbell(hass, entry):
+    from homeassistant.helpers.event import async_track_state_change_event
+
+    config = entry.options.get("doorbell", {})
+    if not config:
+        return
+
+    async def ring(event):
+        old = event.data.get("old_state")
+        new = event.data.get("new_state")
+        if not old or not new or old.state != "off" or new.state != "on":
+            return
+        tablet = entry.runtime_data
+        if tablet.last_update_success and tablet.data.get("overlay_supported"):
+            try:
+                await tablet.command("overlay", {"message": new.name, "duration": 30,
+                                                "camera": config["door_camera"]})
+            except HomeAssistantError as exc:
+                logging.getLogger(__name__).warning("Doorbell display failed: %s", exc)
+
+    return async_track_state_change_event(hass, [config["ring_sensor"]], ring)
+
+
 async def async_setup_entry(hass, entry):
     tablet = Tablet(hass, entry)
     try:
@@ -98,6 +137,19 @@ async def async_setup_entry(hass, entry):
     except (OSError, TimeoutError, ValueError) as exc:
         raise ConfigEntryNotReady("Cannot contact kiosk") from exc
     entry.runtime_data = tablet
+    unsubscribe = watch_doorbell(hass, entry)
+    doorbell = entry.options.get("doorbell")
+
+    async def options_changed(hass, updated):
+        nonlocal unsubscribe, doorbell
+        if updated.options.get("doorbell") != doorbell:
+            if unsubscribe:
+                unsubscribe()
+            doorbell = updated.options.get("doorbell")
+            unsubscribe = watch_doorbell(hass, updated)
+
+    entry.async_on_unload(entry.add_update_listener(options_changed))
+    entry.async_on_unload(lambda: unsubscribe() if unsubscribe else None)
     tablet.task = entry.async_create_background_task(hass, tablet.run(reader), "ha_kiosk_stream")
     entry.async_on_unload(tablet.task.cancel)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

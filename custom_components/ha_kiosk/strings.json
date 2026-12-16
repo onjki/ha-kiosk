@@ -66,6 +66,8 @@
         "description": "Edit the default room. Choose controls in display order. Empty sections inherit the local dashboard. Saving reloads the display when settings change.",
         "data": {
           "room": "Room name",
+          "ring_sensor": "Doorbell ringing sensor (optional)",
+          "door_camera": "Doorbell camera (optional)",
           "slot_1": "Control 1",
           "slot_2": "Control 2",
           "slot_3": "Control 3",
@@ -83,6 +85,7 @@
     },
     "error": {
       "duplicate_control": "Select each control only once.",
+      "doorbell_pair": "Choose both a ringing sensor and a camera, or clear both.",
       "invalid_room": "Use up to 32 printable characters.",
       "delivery_failed": "The tablet did not confirm these settings. Check its connection and try again."
     },

@@ -160,6 +160,7 @@ class DashboardOptions(config_entries.OptionsFlow):
             return self.async_abort(reason="dashboard_missing")
         saved = entry.options.get("dashboard", {})
         values = {**saved, **{f"slot_{i}": e for i, e in enumerate(saved.get("controls", []), 1)}}
+        values.update(entry.options.get("doorbell", {}))
         errors = {}
         if user_input is not None:
             values = user_input
@@ -173,6 +174,8 @@ class DashboardOptions(config_entries.OptionsFlow):
                 settings["controls"] = controls
             if values.get("reset"):
                 settings = {}
+            elif bool(values.get("ring_sensor")) != bool(values.get("door_camera")):
+                errors["base"] = "doorbell_pair"
             elif len(controls) != len(set(controls)):
                 errors["base"] = "duplicate_control"
             elif len(room) > 32 or (room and not room.isprintable()):
@@ -183,12 +186,18 @@ class DashboardOptions(config_entries.OptionsFlow):
                 except HomeAssistantError:
                     errors["base"] = "delivery_failed"
                 else:
-                    return self.async_create_entry(title="", data={**entry.options, "dashboard": settings})
+                    options = {**entry.options, "dashboard": settings}
+                    options.pop("doorbell", None)
+                    if values.get("ring_sensor") and not values.get("reset"):
+                        options["doorbell"] = {k: values[k] for k in ("ring_sensor", "door_camera")}
+                    return self.async_create_entry(title="", data=options)
 
         def optional(key):
             return vol.Optional(key, description={"suggested_value": values[key]} if key in values else {})
 
         schema = {optional("room"): str}
+        schema[optional("ring_sensor")] = EntitySelector(EntitySelectorConfig(domain="binary_sensor"))
+        schema[optional("door_camera")] = EntitySelector(EntitySelectorConfig(domain="camera"))
         for i in range(1, 8):
             schema[optional(f"slot_{i}")] = EntitySelector(EntitySelectorConfig(
                 domain=["light", "switch", "fan", "input_boolean"]))
