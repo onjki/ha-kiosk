@@ -3,7 +3,10 @@ from homeassistant.const import EntityCategory
 from .entity import KioskEntity
 
 # name, device class, native unit
+INTERFACES = {"audio_outputs": "Audio playback interfaces",
+              "audio_inputs": "Audio capture interfaces", "video_interfaces": "Video interfaces"}
 SENSORS = {
+    **{key: (name, None, None) for key, name in INTERFACES.items()},
     "browser_rss": ("Browser memory (summed RSS)", "data_size", "MiB"),
     "dashboard_config": ("Dashboard configuration", None, None),
     "dashboard": ("Dashboard health", None, None),
@@ -33,7 +36,7 @@ class Reading(KioskEntity, SensorEntity):
     def __init__(self, tablet, key, description):
         name, device_class, unit = description
         super().__init__(tablet, key, name)
-        if key in ("dashboard_config", "browser_rss", "dashboard", "wifi_link", "recoveries", "charge_support", "version", "temperature", "signal", "frequency", "available", "uptime", "update_status", "health"):
+        if key in INTERFACES or key in ("dashboard_config", "browser_rss", "dashboard", "wifi_link", "recoveries", "charge_support", "version", "temperature", "signal", "frequency", "available", "uptime", "update_status", "health"):
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
         if key in ("voltage", "frequency", "available", "idle_s", "uptime"):
             self._attr_suggested_display_precision = 3 if key == "voltage" else 0
@@ -51,6 +54,8 @@ class Reading(KioskEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
+        if self.key in INTERFACES:
+            return {"device_nodes": self.coordinator.data.get(self.key + "_nodes", [])}
         if self.key == "dashboard":
             return {"recent_events": self.coordinator.data.get("events", [])}
         return None

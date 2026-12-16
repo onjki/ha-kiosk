@@ -10,7 +10,7 @@ import logging
 from .client import connect, receive, PairingError
 
 DOMAIN = "ha_kiosk"
-PLATFORMS = ["sensor", "light", "button", "switch", "number", "update"]
+PLATFORMS = ["sensor", "light", "button", "switch", "number", "update", "media_player"]
 
 
 class Tablet(DataUpdateCoordinator):
