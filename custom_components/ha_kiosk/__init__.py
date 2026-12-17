@@ -88,6 +88,19 @@ class Tablet(DataUpdateCoordinator):
             if not future.done():
                 future.set_result("disconnected")
 
+    async def overlay(self, message, duration, camera):
+        from homeassistant.helpers import entity_registry as er
+        from .live import start_preview
+
+        entity = er.async_get(self.hass).async_get(camera) if camera else None
+        live = bool(entity and entity.platform == "eufy_security"
+                    and self.data.get("live_preview")
+                    and self.hass.services.has_service("eufy_security", "start_p2p_livestream"))
+        await self.command("overlay", dict(message=message, duration=duration,
+                                           camera=camera, live=live))
+        if live:
+            start_preview(self.hass, camera, duration)
+
     async def command(self, op, value=None):
         if self.writer is None:
             raise HomeAssistantError("Tablet unavailable")
@@ -120,8 +133,7 @@ def watch_doorbell(hass, entry):
         tablet = entry.runtime_data
         if tablet.last_update_success and tablet.data.get("overlay_supported"):
             try:
-                await tablet.command("overlay", {"message": new.name, "duration": 30,
-                                                "camera": config["door_camera"]})
+                await tablet.overlay(new.name, 60, config["door_camera"])
             except HomeAssistantError as exc:
                 logging.getLogger(__name__).warning("Doorbell display failed: %s", exc)
 

@@ -1,6 +1,6 @@
 show_overlay:
   name: Show notification or doorbell
-  description: Wake the display. Select a camera for a full-screen view with refreshed snapshots.
+  description: Wake the display. Select a camera for a full-screen view with refreshed snapshots. Eufy Security cameras start a timed P2P video preview. Choose 60 seconds to allow for startup.
   target:
     entity:
       integration: ha_kiosk

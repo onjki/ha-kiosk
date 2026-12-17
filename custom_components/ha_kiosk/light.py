@@ -7,7 +7,7 @@ class Display(KioskEntity, LightEntity):
         from homeassistant.exceptions import HomeAssistantError
         if not self.coordinator.data.get("overlay_supported"):
             raise HomeAssistantError("Update tablet software to 0.7.0 for overlays")
-        await self.coordinator.command("overlay", dict(message=message, duration=duration, camera=camera))
+        await self.coordinator.overlay(message, duration, camera)
 
     _attr_color_mode = ColorMode.BRIGHTNESS
     _attr_supported_color_modes = {ColorMode.BRIGHTNESS}
